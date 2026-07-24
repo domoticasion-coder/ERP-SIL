@@ -1,0 +1,182 @@
+{
+  "entities": {
+    "Cliente": {
+      "title": "Cliente",
+      "description": "Establecimiento comercial o sede contratante de servicios de limpieza",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "description": "ID numérico correlativo local o global" },
+        "nombre": { "type": "string" },
+        "rubro": { "type": "string" },
+        "frecuencia": { "type": "string" },
+        "responsable": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Activo", "Revisión", "Inactivo"] },
+        "observaciones": { "type": "string" },
+        "direccion": { "type": "string" },
+        "horasContratadasMensuales": { "type": "integer" },
+        "codigoQR": { "type": "string" },
+        "ciudad": { "type": "string" }
+      },
+      "required": ["id", "nombre", "estado", "direccion", "horasContratadasMensuales", "codigoQR", "ciudad"]
+    },
+    "Trabajador": {
+      "title": "Trabajador",
+      "description": "Operario, supervisor o personal de limpieza registrado en el sistema",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "nombre": { "type": "string" },
+        "legajo": { "type": "string" },
+        "sector": { "type": "string", "enum": ["Operativo", "Supervisión", "Administración"] },
+        "turno": { "type": "string" },
+        "telefono": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Activo", "Licencia", "Suspensión"] },
+        "ciudad": { "type": "string" },
+        "favorito": { "type": "boolean" },
+        "disponibleParaReemplazo": { "type": "boolean" },
+        "clienteAsignadoId": { "type": "integer" },
+        "rutinaFija": { "type": "string" },
+        "horasMensualesProgramadas": { "type": "integer" },
+        "horariosFijos": {
+          "type": "array",
+          "description": "Días y horarios regulares asignados"
+        },
+        "lugaresTrabajoFijos": {
+          "type": "array",
+          "description": "Ubicaciones permitidas para fichaje"
+        }
+      },
+      "required": ["id", "nombre", "legajo", "sector", "estado", "ciudad", "clienteAsignadoId", "horasMensualesProgramadas"]
+    },
+    "StockItem": {
+      "title": "StockItem",
+      "description": "Artículo de suministro o material controlado por local de cliente",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "clienteId": { "type": "integer" },
+        "nombre": { "type": "string" },
+        "categoria": { "type": "string" },
+        "stockEstipuladoPromedio": { "type": "integer" },
+        "stockActual": { "type": "integer" },
+        "unidad": { "type": "string" },
+        "esExtra": { "type": "boolean" }
+      },
+      "required": ["id", "clienteId", "nombre", "stockEstipuladoPromedio", "stockActual", "unidad", "esExtra"]
+    },
+    "Licencia": {
+      "title": "Licencia",
+      "description": "Período de inactividad de un trabajador (médica, vacaciones, personal, etc.)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "trabajadorId": { "type": "integer" },
+        "tipo": { "type": "string", "enum": ["Certificado Médico", "Vacaciones", "ART", "Personal"] },
+        "fechaInicio": { "type": "string" },
+        "fechaFin": { "type": "string" },
+        "comentarios": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Aprobado", "Pendiente", "Rechazado"] },
+        "comprobanteNombre": { "type": "string" }
+      },
+      "required": ["id", "trabajadorId", "tipo", "fechaInicio", "fechaFin", "estado"]
+    },
+    "Fichaje": {
+      "title": "Fichaje",
+      "description": "Registro de ingreso o egreso de jornada ordinaria o excepcional",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "trabajadorId": { "type": "integer" },
+        "clienteId": { "type": "integer" },
+        "lugarTrabajoId": { "type": "string" },
+        "fecha": { "type": "string" },
+        "tipo": { "type": "string", "enum": ["Rutinario", "Excepcional"] },
+        "excepcionalDetalle": { "type": "string" },
+        "entrada": { "type": "string" },
+        "salida": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Presente", "Tardanza", "Ausencia", "Reemplazo"] },
+        "reemplazoDeTrabajadorId": { "type": "integer" },
+        "observaciones": { "type": "string" }
+      },
+      "required": ["id", "trabajadorId", "clienteId", "fecha", "tipo", "entrada", "estado"]
+    },
+    "SolicitudReemplazo": {
+      "title": "SolicitudReemplazo",
+      "description": "Demanda de reemplazo para cubrir una ausencia imprevista o planificada",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "trabajadorAusenteId": { "type": "integer" },
+        "fecha": { "type": "string" },
+        "horarioOriginal": { "type": "string" },
+        "clienteId": { "type": "integer" },
+        "lugarTrabajoId": { "type": "string" },
+        "reemplazoTrabajadorId": { "type": "integer" },
+        "estado": { "type": "string", "enum": ["Pendiente", "Asignado", "Cancelado"] }
+      },
+      "required": ["id", "trabajadorAusenteId", "fecha", "horarioOriginal", "clienteId", "lugarTrabajoId", "estado"]
+    },
+    "TareaOperativa": {
+      "title": "TareaOperativa",
+      "description": "Tarea operativa o checklist asignada a las sedes de limpieza",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer" },
+        "titulo": { "type": "string" },
+        "descripcion": { "type": "string" },
+        "cliente": { "type": "string" },
+        "responsable": { "type": "string" },
+        "estado": { "type": "string", "enum": ["Pendiente", "Contactado", "Propuesta", "En proceso", "Finalizado"] },
+        "prioridad": { "type": "string", "enum": ["baja", "media", "alta"] }
+      },
+      "required": ["id", "titulo", "descripcion", "cliente", "responsable", "estado", "prioridad"]
+    },
+    "Usuario": {
+      "title": "Usuario",
+      "description": "Perfil de usuario del sistema registrado en Firebase Auth con un rol específico",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "nombre": { "type": "string" },
+        "rol": { "type": "string", "enum": ["Administrador", "Supervisor", "Sebastian", "Trabajador"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "nombre", "rol"]
+    }
+  },
+  "firestore": {
+    "clientes": {
+      "schema": "Cliente",
+      "description": "Listado de establecimientos comerciales y sedes"
+    },
+    "trabajadores": {
+      "schema": "Trabajador",
+      "description": "Listado de operarios, supervisores y personal"
+    },
+    "stock": {
+      "schema": "StockItem",
+      "description": "Detalles del stock y materiales onsite por cliente"
+    },
+    "licencias": {
+      "schema": "Licencia",
+      "description": "Solicitudes y estados de licencias médicas y ordinarias"
+    },
+    "fichajes": {
+      "schema": "Fichaje",
+      "description": "Registros de entrada y salida de los trabajadores"
+    },
+    "reemplazos": {
+      "schema": "SolicitudReemplazo",
+      "description": "Incidentes y gestiones de reemplazo"
+    },
+    "tareas": {
+      "schema": "TareaOperativa",
+      "description": "Tareas y checklists de auditoría operativa"
+    },
+    "usuarios": {
+      "schema": "Usuario",
+      "description": "Tabla de asignación de roles para el acceso seguro al sistema"
+    }
+  }
+}

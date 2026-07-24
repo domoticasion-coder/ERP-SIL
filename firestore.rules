@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (default deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE SECURITY PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Fetches the user profile from the database to obtain their verified role
+    function getUserData() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+
+    function getUserRol() {
+      return getUserData().rol;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && getUserRol() == "Administrador";
+    }
+
+    function isSupervisor() {
+      return isSignedIn() && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && (getUserRol() == "Supervisor" || getUserRol() == "Administrador");
+    }
+
+    function isSebastian() {
+      return isSignedIn() && exists(/databases/$(database)/documents/usuarios/$(request.auth.uid)) && (getUserRol() == "Sebastian" || getUserRol() == "Administrador");
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUsuario(data) {
+      return data.uid is string && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.nombre is string && data.nombre.size() <= 100 &&
+             data.rol is string && data.rol.size() <= 50;
+    }
+
+    function isValidCliente(data) {
+      return data.nombre is string && data.nombre.size() <= 100 &&
+             data.estado is string && data.estado.size() <= 50 &&
+             data.direccion is string && data.direccion.size() <= 200 &&
+             data.horasContratadasMensuales is int &&
+             data.codigoQR is string && data.codigoQR.size() <= 100 &&
+             data.ciudad is string && data.ciudad.size() <= 100;
+    }
+
+    function isValidTrabajador(data) {
+      return data.nombre is string && data.nombre.size() <= 100 &&
+             data.legajo is string && data.legajo.size() <= 50 &&
+             data.sector is string && data.sector.size() <= 50 &&
+             data.estado is string && data.estado.size() <= 50 &&
+             data.ciudad is string && data.ciudad.size() <= 100;
+    }
+
+    // --- COLLECTION RULES MATCHES ---
+
+    // 1. USUARIOS COLLECTION
+    match /usuarios/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isSupervisor());
+      allow list: if isSignedIn() && isSupervisor();
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidUsuario(request.resource.data);
+      allow update: if isSignedIn() && (
+        (request.auth.uid == userId && isValidUsuario(request.resource.data) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['rol'])) 
+        || 
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // 2. CLIENTES COLLECTION
+    match /clientes/{clienteId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isSupervisor() && isValidId(clienteId) && isValidCliente(request.resource.data);
+      allow update: if isSignedIn() && isSupervisor() && isValidId(clienteId) && isValidCliente(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 3. TRABAJADORES COLLECTION
+    match /trabajadores/{trabajadorId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isSupervisor() && isValidId(trabajadorId) && isValidTrabajador(request.resource.data);
+      allow update: if isSignedIn() && isSupervisor() && isValidId(trabajadorId) && isValidTrabajador(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // 4. STOCK COLLECTION
+    match /stock/{stockId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && (isSebastian() || isSupervisor()) && isValidId(stockId);
+      allow update: if isSignedIn() && (isSebastian() || isSupervisor()) && isValidId(stockId);
+      allow delete: if isSupervisor();
+    }
+
+    // 5. LICENCIAS COLLECTION
+    match /licencias/{licenciaId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isSupervisor() && isValidId(licenciaId);
+      allow delete: if isSupervisor();
+    }
+
+    // 6. FICHAJES COLLECTION
+    match /fichajes/{fichajeId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(fichajeId);
+      allow delete: if isSupervisor();
+    }
+
+    // 7. REEMPLAZOS COLLECTION
+    match /reemplazos/{reemplazoId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isSupervisor() && isValidId(reemplazoId);
+      allow delete: if isSupervisor();
+    }
+
+    // 8. TAREAS COLLECTION
+    match /tareas/{tareaId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isSupervisor() && isValidId(tareaId);
+      allow delete: if isSupervisor();
+    }
+  }
+}

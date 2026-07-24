@@ -1,0 +1,6 @@
+{
+  "name": "CRM Administrativo SIL",
+  "description": "Panel administrativo y CRM para Servicio Integral de Limpieza (SIL) con gestión de personal, cronogramas por WhatsApp, stock por cliente y control por QR.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
